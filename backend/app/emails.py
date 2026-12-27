@@ -104,22 +104,36 @@ def notify_new_inquiry(reference: str) -> None:
         _set_status(reference, "skipped", "SMTP not configured")
         return
     i = _load(reference)
-    try:
-        if config.TEAM_EMAILS:
+    if not i:
+        return
+    errors = []
+
+    # Team email: a failure here must not stop the customer email
+    if config.TEAM_EMAILS:
+        try:
             send_email(config.TEAM_EMAILS, f"New inquiry {i['reference']} - {i['full_name']} ({i['package_name'] or 'Custom trip'})",
                        f"<h2 style='font-family:Arial'>New travel inquiry</h2>{_details_table(i)}{_price_lines(i)}"
                        "<p style='font-family:Arial;color:#666'>Accept or reject it in the admin panel.</p>",
                        reply_to=i["email"])
-        if i["email"]:
+        except Exception as exc:  # noqa: BLE001
+            log.exception("Team email for %s failed", reference)
+            errors.append(f"team: {exc}")
+
+    if i["email"]:
+        try:
             send_email([i["email"]], f"We received your inquiry {i['reference']} - Ladakh Voyages",
                        f"<p style='font-family:Arial'>Hi {_e(i['full_name'])},</p>"
                        "<p style='font-family:Arial'>Thank you for your inquiry. Our team will contact you within 24 hours.</p>"
                        f"{_details_table(i)}"
                        "<p style='font-family:Arial;color:#666'>The price shown is the estimated vehicle cost. Hotels, permits and entry fees are quoted separately.</p>")
+        except Exception as exc:  # noqa: BLE001
+            log.exception("Customer email for %s failed", reference)
+            errors.append(f"customer: {exc}")
+
+    if errors:
+        _set_status(reference, "failed", "; ".join(errors)[:500])
+    else:
         _set_status(reference, "sent")
-    except Exception as exc:  # noqa: BLE001 - any SMTP problem is recorded, never raised
-        log.exception("Email for %s failed", reference)
-        _set_status(reference, "failed", str(exc)[:500])
 
 
 def notify_decision(reference: str) -> None:
@@ -136,6 +150,7 @@ def notify_decision(reference: str) -> None:
         send_email([i["email"]], subject,
                    f"<p style='font-family:Arial'>Hi {_e(i['full_name'])},</p><p style='font-family:Arial'>{text}</p>{note}{_details_table(i)}",
                    reply_to=config.TEAM_EMAILS[0] if config.TEAM_EMAILS else None)
+        _set_status(reference, "sent")
     except Exception as exc:  # noqa: BLE001
         log.exception("Decision email for %s failed", reference)
         _set_status(reference, "failed", str(exc)[:500])

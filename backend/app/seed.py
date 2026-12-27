@@ -1,7 +1,7 @@
 """Load the travel catalogue from backend/seed_data into the database.
 
 Usage:
-  python -m app.seed           load the data ONLY if the database has no packages yet (first setup)
+  python -m venv venv         load the data ONLY if the database has no packages yet (first setup)
   python -m app.seed --reset   overwrite the catalogue from the files (admin-panel edits to the same
                                codes are replaced!). Inquiries are never touched.
 
