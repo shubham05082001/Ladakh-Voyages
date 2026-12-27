@@ -131,3 +131,39 @@ Once these are shared, it plugs in next to the email code (`backend/app/emails.p
 Add a new numbered file in `backend/migrations/` (e.g. `002_add_payment_status.sql`) and run `python -m app.migrate`.
 Never edit a migration that has already been applied.
 
+
+## Run with Docker (database, backend and frontend)
+
+Needs Docker Desktop, installed and running. No local Python, Node or PostgreSQL needed.
+
+### First-time setup
+```bash
+git clone https://github.com/shubham05082001/Ladakh-Voyages.git
+cd Ladakh-Voyages
+cp -n backend/.env.example backend/.env
+```
+Edit `backend/.env`: set a strong `ADMIN_API_KEY`, and the SMTP settings if you want email.
+
+### Build and run
+```bash
+docker compose up -d --build
+docker compose ps
+curl http://localhost:8080/api/health
+```
+- Website: http://localhost:8080
+- Admin panel: http://localhost:8080/admin
+
+Database tables and the starting catalogue are loaded automatically on first run.
+
+### Daily commands
+| Task | Command |
+| --- | --- |
+| Start | `docker compose up -d` |
+| Stop (keeps data) | `docker compose down` |
+| Rebuild after code or `git pull` | `docker compose up -d --build` |
+| Apply `backend/.env` changes | `docker compose up -d` |
+| View logs | `docker compose logs -f` |
+| Copy local photos into Docker | `docker compose cp backend/uploads/. backend:/app/uploads` |
+| Delete all Docker data (permanent) | `docker compose down -v` |
+
+This setup is for local use. A public server also needs HTTPS and a strong database password.
